@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico de Caso de Uso · Vectiva Consulting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-base:     #F6F4EF;
+  --bg-surface:  #F0EDE5;
+  --bg-card:     #FCFBF8;
+
+  --text-hero:    #0A0A0A;
+  --text-primary: #4A4642;
+  --text-muted:   #88837D;
+  --text-dim:     #A5B1C2;
+
+  --accent-1: #0052FF; 
+  --accent-2: #00C3FF; 
+  --accent-warn: #F59E0B;
+
+  --border-light: rgba(0,0,0,0.04);
+  --border-med:   rgba(0,0,0,0.08);
+
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  
+  --radius-md: 16px;
+  --radius-lg: 32px;
+}
+
+html { background-color: var(--bg-base); -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font-sans); color: var(--text-primary); min-height: 100vh; overflow-x: hidden; margin: 0; display: flex; flex-direction: column; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0, 82, 255, 0.15); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 82, 255, 0.3); }
+
+/* Texture & Orbs */
+.grain-overlay {
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.025'/%3E%3C/svg%3E");
+}
+.bg-complex { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: var(--bg-base); }
+.bg-orb { position: absolute; border-radius: 50%; filter: blur(90px); animation: floatOrb 20s ease-in-out infinite alternate; opacity: 0.7; }
+.orb-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: radial-gradient(circle, rgba(0, 82, 255, 0.12), transparent 70%); }
+.orb-2 { bottom: -10%; right: -10%; width: 60vw; height: 60vw; background: radial-gradient(circle, rgba(0, 195, 255, 0.12), transparent 70%); animation-delay: -7s; }
+
+@keyframes floatOrb { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(4vw, -4vw) scale(1.05); } 100% { transform: translate(-2vw, 2vw) scale(1.1); } }
+
+/* ═══════════════════════════════════════════
+   FONDOS & PANTALLAS (PORTADA Y CIERRE)
+═══════════════════════════════════════════ */
+.screen-full { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; z-index: 50; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity 0.8s ease, visibility 0.8s ease; }
+.screen-full.active { opacity: 1; visibility: visible; }
+
+.glass-card {
+  background: rgba(252, 251, 248, 0.65); backdrop-filter: blur(32px) saturate(180%); -webkit-backdrop-filter: blur(32px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 32px;
+  box-shadow: 0 40px 80px rgba(0, 82, 255, 0.05), inset 0 1px 1px rgba(255, 255, 255, 1);
+  padding: 80px 60px; text-align: center; max-width: 800px; width: 90%;
+  position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;
+  transform: translateY(20px); transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.screen-full.active .glass-card { transform: translateY(0); }
+
+/* Esquinas de diseño */
+.glass-card::before, .glass-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.glass-card::before { background: linear-gradient(var(--accent-1), var(--accent-1)) top left / 12px 1px no-repeat, linear-gradient(var(--accent-1), var(--accent-1)) top left / 1px 12px no-repeat, linear-gradient(var(--accent-1), var(--accent-1)) top right / 12px 1px no-repeat, linear-gradient(var(--accent-1), var(--accent-1)) top right / 1px 12px no-repeat; opacity: 0.3; margin: 24px; width: calc(100% - 48px); height: calc(100% - 48px); }
+.glass-card::after { background: linear-gradient(var(--accent-1), var(--accent-1)) bottom left / 12px 1px no-repeat, linear-gradient(var(--accent-1), var(--accent-1)) bottom left / 1px 12px no-repeat, linear-gradient(var(--accent-1), var(--accent-1)) bottom right / 12px 1px no-repeat, linear-gradient(var(--accent-1), var(--accent-1)) bottom right / 1px 12px no-repeat; opacity: 0.3; margin: 24px; width: calc(100% - 48px); height: calc(100% - 48px); }
+
+/* Textos de Portada */
+.p-logo { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; margin-bottom: 40px; position: relative; z-index: 2; }
+.p-logo-text { display: flex; flex-direction: column; justify-content: center; text-align: left; }
+.p-logo-name { font-weight: 800; font-size: 16px; letter-spacing: 0.15em; color: var(--text-hero); text-transform: uppercase; line-height: 1; }
+.p-logo-sub { font-weight: 500; font-size: 8px; letter-spacing: 0.25em; color: var(--text-muted); text-transform: uppercase; line-height: 1; margin-top: 3px; }
+.p-logo-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 8px rgba(0, 195, 255, 0.6); }
+
+.p-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(0, 82, 255, 0.15); border-radius: 100px; padding: 6px 16px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.15em; color: var(--accent-1); text-transform: uppercase; margin-bottom: 32px; font-weight: 700; }
+.p-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-1); }
+
+.p-title { font-weight: 800; font-size: clamp(40px, 6vw, 64px); color: var(--text-hero); line-height: 1.05; letter-spacing: -0.04em; margin-bottom: 24px; position: relative; z-index: 2; }
+.p-title em { font-style: italic; font-weight: 400; color: var(--accent-1); background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.p-desc { font-size: 18px; line-height: 1.6; max-width: 580px; margin-bottom: 48px; position: relative; z-index: 2; }
+
+/* Botones principales */
+.btn-main { display: inline-flex; align-items: center; justify-content: center; gap: 12px; background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%); color: #fff; font-size: 16px; font-weight: 700; padding: 20px 48px; border-radius: 100px; border: none; cursor: pointer; letter-spacing: 0.02em; text-transform: uppercase; box-shadow: 0 12px 32px rgba(0, 82, 255, 0.25), inset 0 1px 1px rgba(255,255,255,0.3); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; z-index: 2; overflow: hidden; }
+.btn-main::after { content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); transform: skewX(-20deg); transition: none; }
+.btn-main:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 16px 40px rgba(0, 82, 255, 0.35); }
+.btn-main:hover::after { left: 150%; transition: left 0.7s ease; }
+
+.p-reassure { font-size: 13.5px; color: var(--text-muted); margin-top: 20px; display: flex; align-items: center; gap: 8px; position: relative; z-index: 2; }
+.p-reassure svg { flex-shrink: 0; width: 15px; height: 15px; }
+
+/* ═══════════════════════════════════════════
+   SURVEY WRAPPER & PROGRESS BAR
+═══════════════════════════════════════════ */
+.survey-wrapper { display: none; flex-direction: column; width: 100%; max-width: 860px; margin: 0 auto; padding: 60px 20px 120px; flex: 1; z-index: 10; position: relative; }
+.progress-fixed { position: fixed; bottom: 40px; left: 50%; z-index: 100; transform: translateX(-50%) translateY(100px); transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); background: rgba(255,255,255,0.7); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgba(255,255,255,0.9); border-radius: 100px; padding: 14px 28px; display: flex; align-items: center; gap: 24px; box-shadow: 0 16px 40px rgba(0, 82, 255, 0.1); max-width: calc(100vw - 32px); }
+.progress-fixed.visible { transform: translateX(-50%) translateY(0); }
+.progress-label { font-family: var(--font-mono); font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-hero); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress-dots { display: flex; gap: 8px; align-items: center; }
+.p-dot { width: 8px; height: 8px; border-radius: 8px; background: rgba(0,0,0,0.12); transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.p-dot.completed { background: var(--accent-1); opacity: 0.5; }
+.p-dot.active { width: 32px; background: var(--accent-1); box-shadow: 0 0 12px rgba(0, 82, 255, 0.6); }
+
+/* ═══════════════════════════════════════════
+   STEPS & QUESTIONS
+═══════════════════════════════════════════ */
+.step { display: none; background: rgba(252, 251, 248, 0.55); backdrop-filter: blur(40px) saturate(200%); -webkit-backdrop-filter: blur(40px) saturate(200%); border: 1px solid rgba(255, 255, 255, 0.9); border-radius: var(--radius-lg); box-shadow: 0 32px 80px rgba(0, 82, 255, 0.06), inset 0 1px 1px rgba(255, 255, 255, 1); padding: 64px 80px; margin-bottom: 40px; }
+.step.active { display: block; }
+.step.active .q-block { opacity: 0; animation: slideUpFade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.step.active .sec-title { opacity: 0; animation: slideUpFade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.step.active .q-block:nth-child(2) { animation-delay: 0.1s; } .step.active .q-block:nth-child(3) { animation-delay: 0.2s; } .step.active .q-block:nth-child(4) { animation-delay: 0.3s; }
+
+@keyframes slideUpFade { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+.sec-title { font-size: 24px; font-weight: 800; color: var(--text-hero); letter-spacing: -0.02em; display: flex; align-items: center; gap: 16px; margin-bottom: 56px; }
+.sec-title-num { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--accent-1); letter-spacing: 0.1em; background: rgba(255,255,255,0.8); border: 1px solid var(--border-light); padding: 6px 10px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+
+.q-block { margin-bottom: 56px; position: relative; }
+.q-block:last-child { margin-bottom: 0; }
+.q-label { position: relative; font-size: 20px; font-weight: 700; color: var(--text-hero); letter-spacing: -0.01em; line-height: 1.35; margin-bottom: 8px; display: block; }
+.q-label-num { position: absolute; left: -44px; top: 2px; font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--accent-1); opacity: 0.4; }
+.q-hint { font-size: 15px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.5; font-weight: 500; }
+
+/* Text Inputs (Floating) */
+.input-floating { position: relative; margin-top: 24px; }
+.q-input-float { width: 100%; border: none; border-bottom: 1px solid var(--border-med); background: transparent; padding: 20px 0 8px; font-family: var(--font-sans); font-size: 18px; color: var(--text-hero); outline: none; transition: border-color 0.3s; resize: none; overflow: hidden; }
+.float-label { position: absolute; left: 0; top: 18px; font-size: 17px; color: var(--text-dim); pointer-events: none; transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.q-input-float:focus ~ .float-label, .q-input-float:not(:placeholder-shown) ~ .float-label { top: -8px; font-size: 12px; font-weight: 700; color: var(--accent-1); letter-spacing: 0.05em; text-transform: uppercase; }
+.input-line { position: absolute; bottom: 0; left: 0; width: 0; height: 2px; background: var(--accent-1); transition: width 0.4s ease; }
+.q-input-float:focus ~ .input-line { width: 100%; }
+
+/* Date & time inputs (usan el mismo lenguaje visual del floating input) */
+.q-input-date { width: 100%; border: none; border-bottom: 1px solid var(--border-med); background: transparent; padding: 20px 0 8px; font-family: var(--font-sans); font-size: 18px; color: var(--text-hero); outline: none; transition: border-color 0.3s; }
+.q-input-date:focus { border-color: var(--accent-1); }
+
+.field-row { display: flex; gap: 32px; margin-top: 24px; }
+.field-row .input-floating { margin-top: 0; flex: 1; }
+.field-row .field-caption { font-size: 12px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+
+.time-select-group { display: flex; gap: 10px; }
+.q-select-time {
+  flex: 1; min-width: 0;
+  border: none; border-bottom: 1px solid var(--border-med);
+  background: transparent; padding: 20px 4px 8px;
+  font-family: var(--font-sans); font-size: 16px; color: var(--text-hero);
+  outline: none; transition: border-color 0.3s; cursor: pointer;
+}
+.q-select-time:focus { border-color: var(--accent-1); }
+.q-select-time.placeholder-selected { color: var(--text-dim); }
+
+/* Mensaje de acompañamiento entre secciones */
+.step-encourage { font-size: 15.5px; color: var(--accent-1); font-weight: 600; margin-top: -36px; margin-bottom: 40px; display: flex; align-items: center; gap: 8px; }
+.step-encourage svg { flex-shrink: 0; width: 16px; height: 16px; }
+
+/* CHIP RADIOS */
+.chip-list { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px; }
+.chip-list.chip-grid-2 { grid-template-columns: 1fr 1fr; }
+.chip-list.chip-grid-4 { grid-template-columns: repeat(4, 1fr); }
+.chip-label { position: relative; padding: 20px 24px; background: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.9); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 600; color: var(--text-primary); cursor: pointer; transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); box-shadow: 0 4px 12px rgba(0,0,0,0.02); overflow: hidden; }
+.chip-label input { position: absolute; opacity: 0; width: 0; height: 0; }
+.chip-label:hover { transform: translateY(-2px); background: rgba(255,255,255,0.9); box-shadow: 0 12px 24px rgba(0, 82, 255, 0.05); }
+.chip-label.selected { background: rgba(255,255,255,1); border-color: var(--accent-1); color: var(--text-hero); box-shadow: 0 12px 32px rgba(0, 82, 255, 0.12), inset 0 0 0 1px var(--accent-1); }
+.chip-indicator { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-med); position: relative; transition: all 0.3s ease; flex-shrink: 0; margin-left: 16px; }
+.chip-label.selected .chip-indicator { border-color: var(--accent-1); background: var(--accent-1); }
+.chip-label.selected .chip-indicator::after { content: ''; position: absolute; inset: 0; margin: auto; width: 8px; height: 8px; background: #fff; border-radius: 50%; animation: popIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+@keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+
+.chip-label.chip-compact { padding: 16px 12px; justify-content: center; text-align: center; flex-direction: column; gap: 8px; font-size: 15px; }
+.chip-label.chip-compact .chip-indicator { margin-left: 0; }
+
+/* Nota de regla fija (no editable, informativa) */
+.rule-note {
+  display: flex; align-items: flex-start; gap: 14px;
+  background: rgba(245, 158, 11, 0.07); border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: var(--radius-md); padding: 18px 22px; margin-top: 32px;
+}
+.rule-note-icon { flex-shrink: 0; width: 22px; height: 22px; color: var(--accent-warn); margin-top: 1px; }
+.rule-note-text { font-size: 14.5px; line-height: 1.55; color: var(--text-primary); }
+.rule-note-text strong { color: var(--text-hero); font-weight: 700; }
+
+/* Botones Navegación */
+.nav-buttons { display: flex; justify-content: space-between; align-items: center; margin-top: 56px; padding-top: 40px; border-top: 1px solid rgba(0,0,0,0.05); }
+.btn-nav { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--font-sans); font-size: 15px; font-weight: 700; padding: 16px 36px; border-radius: 100px; border: 1px solid transparent; cursor: pointer; transition: all 0.3s; }
+.btn-next, .btn-submit { background: var(--text-hero); color: #fff; margin-left: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+.btn-next:hover, .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0,0,0,0.2); }
+.btn-prev { background: transparent; color: var(--text-primary); border-color: rgba(0,0,0,0.1); }
+.btn-prev:hover { background: #fff; border-color: transparent; box-shadow: 0 8px 24px rgba(0,0,0,0.05); }
+.btn-submit { background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%); box-shadow: 0 12px 32px rgba(0, 82, 255, 0.25); }
+.btn-submit:hover { box-shadow: 0 16px 40px rgba(0, 82, 255, 0.35); }
+
+/* Block oculto para lógica condicional */
+.hidden-block { display: none; opacity: 0; transition: opacity 0.4s ease; }
+.hidden-block.active { display: block; opacity: 1; animation: slideUpFade 0.5s ease forwards; }
+
+/* ═══════════════════════════════════════════
+   CIERRE & GRACIAS
+═══════════════════════════════════════════ */
+.ty-icon { width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 32px; background: linear-gradient(135deg, rgba(0, 82, 255, 0.1) 0%, rgba(0, 195, 255, 0.1) 100%); border: 1px solid rgba(0, 195, 255, 0.2); display: flex; align-items: center; justify-content: center; color: var(--accent-1); }
+.ty-icon svg { width: 40px; height: 40px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ty-title { font-size: clamp(36px, 5vw, 48px); font-weight: 800; color: var(--text-hero); margin-bottom: 20px; letter-spacing: -0.02em; }
+.ty-text { font-size: 18px; line-height: 1.6; max-width: 520px; margin: 0 auto; color: var(--text-primary); }
+
+@media (max-width: 768px) {
+  .step { padding: 40px 24px; border-radius: 24px; }
+  .q-label-num { position: relative; left: 0; display: inline-block; margin-right: 8px; margin-bottom: 8px; }
+  .glass-card::before, .glass-card::after { display: none; }
+  .glass-card { padding: 48px 28px; width: 92%; }
+  .nav-buttons { flex-direction: column-reverse; gap: 16px; }
+  .btn-nav { width: 100%; }
+  .chip-list.chip-grid-2, .chip-list.chip-grid-4 { grid-template-columns: 1fr; }
+  .field-row { flex-direction: column; gap: 32px; }
+  .progress-fixed { bottom: 20px; padding: 12px 18px; gap: 14px; border-radius: 20px; }
+  .progress-label { font-size: 10px; letter-spacing: 0.06em; max-width: 46vw; }
+  .progress-dots { flex-shrink: 0; }
+  .step-encourage { font-size: 14px; margin-top: -28px; }
+  .btn-main { width: 100%; padding: 18px 32px; }
+  .p-reassure { text-align: left; }
+  .survey-wrapper { padding: 40px 16px 140px; }
+}
+
+@media (max-width: 420px) {
+  .p-title { font-size: 34px; }
+  .q-label { font-size: 18px; }
+  .sec-title { font-size: 20px; }
+  .progress-label { max-width: 38vw; }
+}
+</style>
+</head>
+<body>
+
+<div class="grain-overlay"></div>
+<div class="bg-complex">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+</div>
+
+<!-- PORTADA -->
+<div class="screen-full active" id="portada">
+  <div class="glass-card">
+    <a href="#" class="p-logo">
+      <div class="p-logo-text"><span class="p-logo-name">Vectiva</span><span class="p-logo-sub">Consulting</span></div>
+      <span class="p-logo-dot"></span>
+    </a>
+    <span class="p-eyebrow">Diagnóstico de Caso de Uso</span>
+    <h1 class="p-title">Definición de<br><em>tu Caso de Uso</em></h1>
+    <p class="p-desc">Queremos entender a profundidad el reto principal de tu rol hoy. Esta información nos permitirá construir una propuesta técnica y económica hecha a la medida de tu realidad.</p>
+    <button type="button" class="btn-main" onclick="startSurvey()">
+      Comenzar Diagnóstico
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+    </button>
+    <p class="p-reassure">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+      Te tomará unos 4-5 minutos · no hay respuestas correctas o incorrectas, solo queremos conocerte
+    </p>
+  </div>
+</div>
+
+<!-- INDICADOR DE PROGRESO -->
+<div class="progress-fixed" id="progressWrap">
+  <div class="progress-label" id="progressTxt">Paso 1 de 2</div>
+  <div class="progress-dots" id="progressDots">
+    <div class="p-dot active"></div>
+    <div class="p-dot"></div>
+  </div>
+</div>
+
+<!-- FORMULARIO -->
+<div class="survey-wrapper" id="surveyContainer">
+  <form id="mainForm" onsubmit="handleSubmit(event)" novalidate>
+
+    <!-- Campo trampa anti-bot: invisible para personas, atractivo para bots que autocompletan todo -->
+    <div style="position:absolute; left:-9999px; top:-9999px;" aria-hidden="true">
+      <label for="sitio_web">No llenar este campo</label>
+      <input type="text" id="sitio_web" name="sitio_web" tabindex="-1" autocomplete="off">
+    </div>
+
+    <!-- PASO 1 -->
+    <div class="step" id="step-1">
+      <div class="sec-title"><span class="sec-title-num">01</span> Tu contexto</div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">01</span> ¿Cuál es tu nombre?</label>
+        <div class="input-floating">
+          <input class="q-input-float" type="text" id="nombre" name="nombre" placeholder=" " required />
+          <label class="float-label" for="nombre">Nombre completo</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">02</span> Cuéntanos brevemente sobre tu rol</label>
+        <p class="q-hint">No te preocupes por la redacción perfecta — cuéntalo como si me lo estuvieras explicando en una conversación.</p>
+        <div class="input-floating">
+          <textarea class="q-input-float" name="rol" id="rol" rows="1" placeholder=" " required></textarea>
+          <label class="float-label" for="rol">Ej. Lidero el equipo comercial y audito cuentas...</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">03</span> ¿Cuál es el proceso o tarea que hoy te quita más tiempo?</label>
+        <p class="q-hint">Este dolor principal será la base para nuestro requerimiento de trabajo. Entre más real y específico, mejor podremos adaptar tu práctica.</p>
+        <div class="input-floating">
+          <textarea class="q-input-float" name="dolor_principal" id="dolor_principal" rows="2" placeholder=" " required></textarea>
+          <label class="float-label" for="dolor_principal">Ej. Consolidar los reportes semanales de mi equipo me toma horas...</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button type="button" class="btn-nav btn-next" onclick="nextStep(1)">Siguiente paso</button>
+      </div>
+    </div>
+
+    <!-- PASO 2 -->
+    <div class="step" id="step-2">
+      <div class="sec-title"><span class="sec-title-num">02</span> Tu caso de uso</div>
+      <p class="step-encourage" id="encourage-2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"></path></svg>
+        Vamos muy bien. Ahora profundicemos en tu caso de uso.
+      </p>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">04</span> Cuéntanos cómo funciona hoy ese proceso, paso a paso</label>
+        <p class="q-hint">Entre más real y específico, mejor podremos diagnosticar el reto y construir tu propuesta.</p>
+        <div class="input-floating">
+          <textarea class="q-input-float" name="caso_uso" id="caso_uso" rows="3" placeholder=" " required></textarea>
+          <label class="float-label" for="caso_uso">Ej. Hoy consolido los reportes manualmente en Excel, cruzando datos de 3 fuentes distintas...</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">05</span> ¿Qué esperas obtener con este proyecto, en términos prácticos?</label>
+        <p class="q-hint">El resultado tangible que esperas tener al final.</p>
+        <div class="input-floating">
+          <textarea class="q-input-float" name="expectativa" id="expectativa" rows="2" placeholder=" " required></textarea>
+          <label class="float-label" for="expectativa">Ej. Un flujo automatizado que yo pueda usar sin depender de nadie más...</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="chip-label" style="display: flex; align-items: flex-start; gap: 12px;">
+          <input type="checkbox" name="interes_producto" id="interes_producto" value="si" style="width: auto; margin-top: 4px;">
+          <span>Si crees que esto podría convertirse en algo que valga la pena construir y vender junto con nosotros, márcalo y lo conversamos.</span>
+        </label>
+      </div>
+
+      <div class="nav-buttons">
+        <button type="button" class="btn-nav btn-prev" onclick="prevStep(2)">Atrás</button>
+        <button type="submit" class="btn-nav btn-submit">
+          Enviar respuestas
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
+      </div>
+    </div>
+
+  </form>
+</div>
+
+<!-- CIERRE -->
+<div class="screen-full" id="gracias">
+  <div class="glass-card">
+    <div class="ty-icon"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+    <h2 class="ty-title" id="tyTitle">¡Gracias!</h2>
+    <p class="ty-text" id="tyText">El equipo de Vectiva va a revisar tu caso con cuidado para construir una propuesta técnica y económica hecha a la medida de tu realidad laboral, no de un ejemplo genérico.<br><br>Te la enviaremos en los próximos días. Nos vemos pronto.</p>
+  </div>
+</div>
+
+<script>
+// Este formulario envía las respuestas a un Google Sheet a través de un
+// Apps Script Web App. Reemplaza la URL de abajo por la que te da Google
+// al publicar el deployment (ver instrucciones que te compartí aparte).
+const SUBMIT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzhZKhRh1GFHrAn1Bwy3OYRGtTaI0r4kMvnWY5pmeMLvopXfNwKd2unEJXkEl5LqMow/exec';
+
+const TOTAL_STEPS = 2;
+let currentStep = 1;
+let formLoadedAt = null; // se fija cuando la persona empieza el formulario (anti-bot)
+
+// Auto-resize Textareas
+document.querySelectorAll('textarea').forEach(tx => {
+  tx.addEventListener("input", function() {
+    this.style.height = 'auto';
+    this.style.height = (this.scrollHeight) + 'px';
+  });
+});
+
+// Lógica de Selección de Radio Buttons (Chips)
+document.querySelectorAll('.chip-label input').forEach(inp => {
+  inp.addEventListener('change', function() {
+    // Quitar "selected" de los hermanos
+    document.querySelectorAll(`input[name="${this.name}"]`).forEach(r => r.closest('.chip-label').classList.remove('selected'));
+    
+    // Agregar "selected" al seleccionado
+    if (this.checked) this.closest('.chip-label').classList.add('selected');
+  });
+});
+
+function startSurvey() {
+  formLoadedAt = Date.now();
+  const portada = document.getElementById('portada');
+  portada.classList.remove('active');
+  setTimeout(() => {
+    portada.style.display = 'none';
+    document.getElementById('surveyContainer').style.display = 'flex';
+    document.getElementById('progressWrap').classList.add('visible');
+    showStep(currentStep);
+  }, 800);
+}
+
+const PROGRESS_LABELS = {
+  1: 'Empecemos por conocerte',
+  2: 'Vamos a profundizar en tu caso'
+};
+
+function getFirstName() {
+  const nombre = (document.getElementById('nombre').value || '').trim();
+  return nombre ? nombre.split(' ')[0] : '';
+}
+
+function updateGreetings() {
+  const first = getFirstName();
+  const enc2 = document.getElementById('encourage-2');
+  if (enc2) {
+    enc2.lastChild.textContent = first
+      ? ` Vamos muy bien, ${first}. Ahora profundicemos en tu caso de uso.`
+      : ' Vamos muy bien. Ahora profundicemos en tu caso de uso.';
+  }
+}
+
+function showStep(step) {
+  for (let i = 1; i <= TOTAL_STEPS; i++) document.getElementById('step-' + i).classList.remove('active');
+  document.getElementById('step-' + step).classList.add('active');
+  if (step > 1) updateGreetings();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateProgressBar(step);
+}
+
+function getMissingFieldLabels(fields) {
+  const seenRadioGroups = new Set();
+  const labels = [];
+
+  fields.forEach(field => {
+    let missing = false;
+
+    if (field.type === 'radio') {
+      if (seenRadioGroups.has(field.name)) return; // ya evaluamos este grupo
+      seenRadioGroups.add(field.name);
+      if (!document.querySelector(`input[name="${field.name}"]:checked`)) missing = true;
+    } else if (!field.value || !field.value.trim()) {
+      missing = true;
+    }
+
+    if (missing) {
+      let text = field.name;
+      const block = field.closest('.q-block');
+      const caption = field.closest('.input-floating') ? field.closest('.input-floating').querySelector('.field-caption') : null;
+      if (block) {
+        const labelEl = block.querySelector('.q-label');
+        if (labelEl) text = labelEl.textContent.replace(/^\s*\d+\s*/, '').trim();
+      }
+      if (caption) text += ' (' + caption.textContent.trim() + ')';
+      if (!labels.includes(text)) labels.push(text);
+    }
+  });
+
+  return labels;
+}
+
+function nextStep(current) {
+  // Validación básica HTML5 manual antes de avanzar
+  const currentBlock = document.getElementById('step-' + current);
+  const requiredFields = currentBlock.querySelectorAll('[required]');
+  const missing = getMissingFieldLabels(Array.from(requiredFields));
+
+  if (missing.length > 0) {
+    alert("Antes de continuar, completa esto:\n\n• " + missing.join("\n• "));
+    return;
+  }
+  
+  currentStep = current + 1; 
+  showStep(currentStep);
+}
+
+function prevStep(current) { 
+  currentStep = current - 1; 
+  showStep(currentStep); 
+}
+
+function updateProgressBar(step) {
+  document.getElementById('progressTxt').textContent = PROGRESS_LABELS[step] || ('Paso ' + step + ' de ' + TOTAL_STEPS);
+  const dots = document.querySelectorAll('.p-dot');
+  dots.forEach((dot, index) => {
+    dot.className = 'p-dot';
+    if (index + 1 < step) dot.classList.add('completed');
+    else if (index + 1 === step) dot.classList.add('active');
+  });
+}
+
+async function handleSubmit(e) {
+  e.preventDefault();
+  
+  // Validación final del paso 2
+  const currentBlock = document.getElementById('step-2');
+  const requiredFields = currentBlock.querySelectorAll('[required]:not(:disabled)');
+  const missing = getMissingFieldLabels(Array.from(requiredFields));
+
+  if (missing.length > 0) {
+    alert("Antes de enviar, completa esto:\n\n• " + missing.join("\n• "));
+    return;
+  }
+
+  // --- ENVÍO DE DATOS (vía Edge Function, no insert directo) ---
+  const data = new FormData(e.target);
+  const payload = {
+    nombre: data.get('nombre'),
+    rol: data.get('rol'),
+    dolor_principal: data.get('dolor_principal'),
+    caso_uso: data.get('caso_uso') || null,
+    expectativa: data.get('expectativa') || null,
+    interes_producto: data.get('interes_producto') === 'si',
+    sitio_web: data.get('sitio_web') || '', // honeypot: debe llegar vacío
+    formLoadedAt: formLoadedAt // usado por la función para validar tiempo mínimo de llenado
+  };
+
+  const submitBtn = currentBlock.querySelector('.btn-submit');
+  const originalBtnHTML = submitBtn ? submitBtn.innerHTML : null;
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = 'Enviando…';
+  }
+
+  try {
+    // Apps Script no maneja bien el preflight de CORS con application/json,
+    // así que se envía como text/plain: Google igual lo parsea como JSON
+    // del lado del servidor (JSON.parse(e.postData.contents)).
+    // mode: 'no-cors' significa que no podemos leer la respuesta desde el
+    // navegador, así que asumimos éxito si el fetch no lanza error de red.
+    await fetch(SUBMIT_ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+
+    showThankYou(getFirstName());
+  } catch (err) {
+    console.error(err);
+    alert("Hubo un error al guardar los datos. Revisa tu conexión e intenta de nuevo.");
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalBtnHTML; }
+  }
+}
+
+function showThankYou(firstName) {
+  document.getElementById('surveyContainer').style.display = 'none';
+  document.getElementById('progressWrap').classList.remove('visible');
+
+  const tyTitle = document.getElementById('tyTitle');
+  const tyText = document.getElementById('tyText');
+  if (firstName) {
+    tyTitle.textContent = '¡Gracias, ' + firstName + '!';
+    tyText.innerHTML = 'El equipo de Vectiva va a revisar tu caso con cuidado para construir una propuesta técnica y económica hecha a la medida de tu realidad laboral, no de un ejemplo genérico.<br><br>Te la enviaremos en los próximos días, ' + firstName + '. Nos vemos pronto.';
+  }
+
+  document.getElementById('gracias').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
